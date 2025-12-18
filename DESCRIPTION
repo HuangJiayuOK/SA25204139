@@ -1,0 +1,28 @@
+Package: SA25204139
+Type: Package
+Title: My Homework Project for Statistic Compute Class
+Version: 1.0
+Date: 2025-12-08
+Author: Jiayu Huang
+Maintainer: Jiayu Huang <hjy2003@mail.ustc.edu.cn>
+Description: Several R and Rcpp function are included in this package for illustration. 
+License: GPL (>= 2)
+Imports: 
+    Rcpp (>= 1.1.0)
+Suggests: 
+    knitr,
+    rmarkdown,
+    microbenchmark,
+    ggplot2,
+    gridExtra,
+    coda,
+    rbenchmark,
+    boot,
+    bootstrap,
+    DAAG
+LinkingTo: Rcpp
+RoxygenNote: 7.3.3
+Encoding: UTF-8
+VignetteBuilder: knitr
+URL: http://github.com/HuangJiayuOK/SA25204139
+BugReports: http://github.com/HuangJiayuOK/SA25204139/issues

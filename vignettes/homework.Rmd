@@ -1,0 +1,801 @@
+---
+title: "Homework"
+author: "SA25204139"
+date: "2025-12-13"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Homework}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.width = 8,
+  fig.height = 6
+)
+
+# 加载必要的包
+library(SA25204139) # 加载我们要测试的自己的包
+library(microbenchmark)
+library(coda)
+library(ggplot2)
+library(gridExtra)
+```
+# Homework 0 (2025-09-15)
+
+## Question
+Use knitr to produce examples mixed with figures, tables, and formulas.
+
+## Answer 1: Scatter Plot
+For $f(x) = 2x+1$, we plot the points for integer $x \in [1,13]$.
+
+```{r, fig.width=7, fig.height=5}
+# 保存目前的参数设置
+op <- par(no.readonly = TRUE)
+
+# 【关键步骤】设置较小的边距：c(下, 左, 上, 右)
+# 默认通常是 c(5, 4, 4, 2) + 0.1，我们把它改小一点
+par(mar = c(4, 4, 2, 1)) 
+
+# 定义函数f(x)
+f <- function(x){
+  return(2*x+1)
+}
+# 生成1-13的x整数序列
+x_real <- 1:13
+# 计算y值大小
+y_real <- f(x_real)
+
+#开始制作表格
+#创建数据框
+data_1 <- data.frame(x = x_real , y = y_real)
+
+# 绘制散点图
+plot(data_1$x, data_1$y, 
+     type = "p",  # 显示点
+     xlab = "x", 
+     ylab = "y = f(x) = 2x + 1",
+     main = " f(x) = 2x + 1 的散点图",
+     # xlim = c(0, 15),  <-- 建议：如果不是必须，可以注释掉这两行，让R自动调整
+     # ylim = c(0, 30),
+     frame.plot = FALSE)
+
+# 添加数据点标签
+text(data_1$x, data_1$y+1 , labels = data_1$y, cex = 0.7, col = "darkblue")
+
+# 【收尾】恢复参数设置（好习惯）
+par(op)
+```
+
+## Answer 2: Linear Regression
+Fitting a linear model
+$$
+y = \beta_0 + \beta_1  x_1+\beta_2x_2+ \beta_3 x_3
+$$
+```{r,eval=FALSE}
+set.seed(10)
+x1 <- rnorm(100, 50, 10)
+x2 <- runif(100, 1, 5)
+x3 <- rnorm(100, 40, 10)
+y_2 <- 100 + 2*x1 - 3*x2 + 6*x3 + rnorm(100, 0, 5) # Fixed equation matching your code
+data_2 <- data.frame(x1, x2, x3, y = y_2)
+mymodel <- lm(y ~ x1 + x2 + x3, data = data_2)
+# knitr::kable is good for tables in vignettes
+knitr::kable(coef(summary(mymodel)), caption = "Model Coefficients")
+par(mfrow = c(2,2))
+plot(mymodel)
+par(mfrow = c(1,1)) # Reset layout
+```
+
+# Homework 1 (2025-09-22)
+
+## Question 3.4: Rayleigh Distribution
+The Rayleigh density  is 
+$$
+f(x) = \frac{x}{\sigma^2}e^{-x^2/(2\sigma^2)},x\geq 0 , \sigma > 0
+$$ 
+Develop an algorithm to generate random samples from a Rayleigh(σ)
+distribution. Generate Rayleigh(σ) samples for several choices of σ \> 0
+and check that the mode of the generated samples is close to the
+theoretical mode σ (check the histogram).
+
+## Answer 3.4
+We demonstrate for $\sigma = 5, 7, 10$.
+```{r}
+set.seed(12)
+n <- 1000
+# Sigma = 5
+u <- runif(n)
+x1 <- 5*sqrt(-2*log(1-u))
+hist(x1, prob = TRUE, main = expression(sigma==5), xlab = "x")
+
+# Sigma = 7
+x2 <- 7*sqrt(-2*log(1-u))
+hist(x2, prob = TRUE, main = expression(sigma==7), xlab = "x")
+```
+
+## Question 3.7
+Beta Distribution (Acceptance-Rejection)Generate Beta(3,2) samples using the function generate_beta implemented in this package.
+
+## Answer 3.7
+The function generate_beta handles different cases for parameters $a$ and $b$ to find the appropriate envelope constant.
+```{r}
+# Using the function from our package
+set.seed(123)
+beta_samples <- generate_beta(n = 1000, a = 3, b = 2)
+
+hist(beta_samples, breaks = 30, freq = FALSE, 
+     main = "Beta(3,2) Histogram vs Theory",
+     col = "skyblue", border = "white", xlab = "x")
+curve(dbeta(x, 3, 2), add = TRUE, col = "red", lwd = 2)
+```
+
+## Question 3.11
+Normal MixtureGenerate samples from a mixture of $N(0,1)$ and $N(3,1)$. We use generate_normal_mixture from the package.
+
+## Answer 3.11
+We test $p_1$ from 0.1 to 0.9 to observe bimodality.
+```{r}
+p1_values <- seq(0.1, 0.9, by = 0.1)
+par(mfrow = c(3, 3))
+
+for(p1 in p1_values) {
+  # Using package function
+  samples <- generate_normal_mixture(1000, p1)
+  
+  hist(samples, breaks = 30, freq = FALSE,
+       main = paste("p1 =", p1), xlab = "x",
+       col = "skyblue", border = "white", xlim = c(-4, 7))
+  
+  # Theoretical density
+  curve(p1 * dnorm(x, 0, 1) + (1 - p1) * dnorm(x, 3, 1), 
+        add = TRUE, col = "red", lwd = 2)
+}
+par(mfrow = c(1,1))
+```
+
+## Question 3.12: 
+Exponential-Gamma MixtureGenerate observations where $\Lambda \sim Gamma(4,2)$ and $Y|\Lambda \sim Exp(\Lambda)$.
+
+## Answer 3.12
+The marginal distribution is Pareto. We verify this using pareto_density.
+```{r}
+n <- 1000; r <- 4; beta <- 2
+set.seed(123)
+lambda <- rgamma(n, r, beta)
+y <- rexp(n, lambda)
+
+hist(y, breaks = 30, freq = FALSE, main = "Exp-Gamma Mixture vs Pareto",
+     col = "skyblue", border = "white", xlim = c(0, quantile(y, 0.99)))
+
+# Using package function for density
+curve(pareto_density(x, r, beta), add = TRUE, col = "red", lwd = 2)
+```
+
+# Homework 2 (2025-09-29)
+
+## Question 6.4: MC Estimate of Beta CDF
+Compute MC estimate of Beta(3,3) CDF and compare with `pbeta`.
+
+## Answer 6.4
+We implemented `monte_carlo_beta_cdf` in the package.
+
+```{r}
+x_values <- seq(0.1, 0.9, by = 0.1)
+results <- data.frame(x = x_values, MC = numeric(9), pbeta = numeric(9))
+
+for (i in 1:9) {
+  results$MC[i] <- monte_carlo_beta_cdf(x_values[i], m = 10000)
+  results$pbeta[i] <- pbeta(x_values[i], 3, 3)
+}
+knitr::kable(results, caption = "Monte Carlo vs pbeta")
+```
+
+## Question 6.6: 
+Antithetic VariateCompute variance reduction using antithetic variates for $\int_0^1 e^x dx$.
+
+## Answer 6.6
+```{r}
+set.seed(123)
+m <- 10000
+# Simple MC
+U <- runif(2 * m); theta_simple <- exp(U)
+var_simple <- var(theta_simple) / (2 * m)
+
+# Antithetic
+U_anti <- runif(m)
+theta_anti <- (exp(U_anti) + exp(1 - U_anti)) / 2
+var_anti <- var(theta_anti) / m
+
+cat("Variance reduction:", (var_simple - var_anti)/var_simple * 100, "%\n")
+```
+
+## Question 6.13: 
+Importance SamplingFind importance functions for $g(x) = \frac{x^2}{\sqrt{2\pi}}e^{-x^2/2}, x>1$.We chose $f_1(x) = e^{-(x-1)}$ and $f_2(x) = x e^{-(x^2-1)/2}$.
+
+## Answer 6.13
+ use the package function importance_sampling_variance.
+```{r}
+g <- function(x) (x^2 / sqrt(2 * pi)) * exp(-x^2 / 2)
+# f1 generator: Exponential shifted
+f1 <- function(x) exp(-(x - 1))
+f1_gen <- function(n) 1 - log(1 - runif(n))
+
+# f2 generator: Rayleigh-like tail (Acceptance-Rejection for simplicity in demo)
+f2 <- function(x) x * exp(-x^2/2 + 1/2)
+f2_gen <- function(n) { # Simplified inverse transform for x*exp(-x^2/2)
+  sqrt(1 - 2 * log(1 - runif(n)))
+}
+
+res_f1 <- importance_sampling_variance(g, f1, f1_gen)
+res_f2 <- importance_sampling_variance(g, f2, f2_gen)
+
+cat("Variance f1:", res_f1$variance, "\nVariance f2:", res_f2$variance, "\n")
+```
+
+## Sorting Experiment
+Compare sorting time.
+```{r}
+# Use library directly in vignette if needed
+if(require(rbenchmark)) {
+  n_vals <- c(1e4, 2e4) # Reduced size for vignette speed
+  res <- benchmark(
+    "n=1e4" = sort(sample(1e4), method="quick"),
+    "n=2e4" = sort(sample(2e4), method="quick"),
+    replications = 100
+  )
+  print(res)
+}
+```
+
+# Homework 3 (2025-10-13)
+
+## Question 6.15: Stratified Importance Sampling
+Compare stratified IS with standard IS.
+```{r}
+g <- function(x) exp(-x) / (1 + x^2)
+# Standard IS (from Ex 6.11)
+set.seed(123)
+n <- 10000
+u <- runif(n)
+x_f3 <- -log(1 - u * (1 - exp(-1)))
+theta_hat <- mean(g(x_f3) / (exp(-x_f3) / (1 - exp(-1))))
+
+# Stratified
+k <- 5; r <- n/k
+T2 <- numeric(k)
+for (j in 1:k) {
+  v_j <- runif(r, (j-1)/k, j/k)
+  x_j <- -log(1 - v_j * (1 - exp(-1)))
+  f_j <- k * exp(-x_j) / (1 - exp(-1))
+  T2[j] <- mean(g(x_j) / f_j)
+}
+theta_strat <- sum(T2)
+cat("Standard:", theta_hat, "Stratified:", theta_strat, "\n")
+```
+
+## Question 7.3: Power Curves
+Plot power curves for t-test.
+
+## Answer 7.3
+Using power_ttest_sim from the package.
+```{r}
+mu_vals <- seq(500, 650, length.out = 10)
+n_vals <- c(10, 30, 50)
+plot(NULL, xlim=c(500, 650), ylim=c(0,1), xlab="Mean", ylab="Power")
+
+colors <- c("red", "blue", "green")
+for(i in 1:3) {
+  pow <- sapply(mu_vals, function(m) power_ttest_sim(n_vals[i], m, m=100))
+  lines(mu_vals, pow, col=colors[i], lwd=2)
+}
+legend("bottomright", legend=paste("n=", n_vals), col=colors, lty=1)
+```
+## Question 7.A: T-test Robustness
+Investigate Type I error rate under non-normality.
+
+## Answer 7.A
+Using monte_carlo_type1 from the package.
+```{r}
+dists <- c("chisq", "uniform", "exponential")
+res <- lapply(dists, function(d) monte_carlo_type1(n=30, dist=d, n_sim=1000))
+# Create summary table
+tab <- do.call(rbind, lapply(res, function(r) c(r$empirical_alpha, r$ci)))
+rownames(tab) <- dists
+colnames(tab) <- c("Alpha", "Lower", "Upper")
+print(tab)
+```
+
+# Homework 4 (2025-10-20)
+
+## Question Q1: FDR vs FWER
+Simulate FWER, FDR, TPR for Bonferroni and BH.
+
+## Answer Q1
+Using fdr_simulation from the package.
+```{r}
+res_fdr <- fdr_simulation(m = 1000) # Reduced m for speed
+knitr::kable(res_fdr, caption = "Bonferroni vs BH Correction")
+```
+
+## Question 8.4: Bootstrap MLE
+Bootstrap estimate of bias and SE for exponential hazard rate.
+
+## Answer 8.4
+```{r}
+data_air <- c(3, 5, 7, 18, 43, 85, 91, 98, 100, 130, 230, 487)
+lambda_mle <- 1 / mean(data_air)
+
+# Bootstrap
+B <- 1000
+lambdas_boot <- replicate(B, 1/mean(sample(data_air, replace=TRUE)))
+cat("Bias:", mean(lambdas_boot) - lambda_mle, "SE:", sd(lambdas_boot), "\n")
+```
+
+## Question 8.7: Bootstrap PCA
+Bootstrap estimate of eigenvalue ratio using boot package.
+
+## Answer 8.7
+```{r}
+if(require(boot) && require(bootstrap)) {
+  data(scor, package = "bootstrap")
+  
+  # eigen_ratio_stat is defined in our package
+  boot_res <- boot(scor, statistic = eigen_ratio_stat, R = 1000)
+  print(boot_res)
+}
+```
+
+# Homework 5 (2025-10-27)
+
+## Question -8.8
+Refer to Exercise 8.7. Obtain the jackknife estimates of bias and standard error of $\hat{\theta}$.
+
+## Answer 8.8
+use `jackknife_eigen_ratio` from the package.
+
+```{r}
+if(require(bootstrap)) {
+  data(scor, package = "bootstrap")
+  res <- jackknife_eigen_ratio(scor)
+  cat("Bias:", res$bias, "\nSE:", res$se, "\n")
+}
+```
+
+## Qustion-8.11
+In Example 8.17, leave-one-out (n-fold) cross validation was used to
+select the best fitting model. Use leave-two-out cross validation to compare the models.
+
+## Answer 8.11
+```{r}
+if(require(DAAG)) {
+  data(ironslag)
+  mag <- ironslag$magnetic
+  chem <- ironslag$chemical
+  n <- length(mag)
+  combos <- combn(n, 2)
+  errs <- matrix(0, ncol(combos), 4)
+  
+  # Reduced loop for vignette speed
+  # For demonstration, we run a subset or full
+  # Here we run full as n is small (53)
+  for(i in 1:ncol(combos)) {
+    idx <- combos[,i]
+    y_tr <- mag[-idx]; x_tr <- chem[-idx]
+    y_te <- mag[idx]; x_te <- chem[idx]
+    
+    # Models
+    m1 <- lm(y_tr ~ x_tr)
+    y1 <- coef(m1)[1] + coef(m1)[2]*x_te
+    errs[i, 1] <- mean((y_te - y1)^2)
+    
+    m2 <- lm(y_tr ~ x_tr + I(x_tr^2))
+    y2 <- coef(m2)[1] + coef(m2)[2]*x_te + coef(m2)[3]*x_te^2
+    errs[i, 2] <- mean((y_te - y2)^2)
+    
+    m3 <- lm(log(y_tr) ~ x_tr)
+    y3 <- exp(coef(m3)[1] + coef(m3)[2]*x_te)
+    errs[i, 3] <- mean((y_te - y3)^2)
+    
+    m4 <- lm(log(y_tr) ~ log(x_tr))
+    y4 <- exp(coef(m4)[1] + coef(m4)[2]*log(x_te))
+    errs[i, 4] <- mean((y_te - y4)^2)
+  }
+  colMeans(errs)
+}
+```
+
+## Qustion-8.A
+Conduct a Monte Carlo study to estimate the coverage probabilities of
+the standard normal bootstrap confidence interval, the basic bootstrap
+confidence interval, and the percentile confidence interval. Sample from
+a normal population and check the empirical coverage rates for the
+sample mean. Find the proportion of times that the confidence intervals
+miss on the left, and the porportion of times that the confidence intervals
+miss on the right.
+
+## Answer-8.A
+This simulation is computationally intensive. We demonstrate the logic for n=20.
+```{r}
+# Simplified demonstration
+monte_carlo_boot_coverage_demo <- function(n=20, M=100, B=200) {
+  res <- matrix(0, M, 3)
+  for(i in 1:M) {
+    x <- rnorm(n)
+    mu_hat <- mean(x)
+    boot_x <- matrix(sample(x, n*B, replace=TRUE), B, n)
+    boot_means <- rowMeans(boot_x)
+    
+    # Normal
+    ci_norm <- mu_hat + c(-1,1)*1.96*sd(boot_means)
+    res[i,1] <- (ci_norm[1] < 0 & ci_norm[2] > 0)
+    
+    # Percentile
+    ci_perc <- quantile(boot_means, c(0.025, 0.975))
+    res[i,2] <- (ci_perc[1] < 0 & ci_perc[2] > 0)
+    
+    # Basic
+    ci_basic <- 2*mu_hat - quantile(boot_means, c(0.975, 0.025))
+    res[i,3] <- (ci_basic[1] < 0 & ci_basic[2] > 0)
+  }
+  colMeans(res)
+}
+print(monte_carlo_boot_coverage_demo())
+```
+
+# Homework 6 (2025-11-03)
+
+##  Question-10.3
+Implement the two-sample Cramér-von Mises test for equal distributions as a permutation test using (10.14). Apply the test to the data in Examples 10.1 and 10.2.
+
+## Answer 10.3
+Null Hypothesis ($H_0$): The weight distributions of the soybean group and the flaxseed group are the same;
+Alternative Hypothesis ($H_1$): The weight distributions of the two groups are different.
+
+1. Cramér-von Mises test: p-value = 0.241 > 0.05, there is not enough evidence to reject the null hypothesis.
+
+2. Kolmogorov-Smirnov test: p-value = 0.4603 > 0.05, similarly, there is not enough evidence to reject the null hypothesis.
+
+Based on the results of these two non-parametric tests, there is no statistical evidence to suggest that soybean and flaxseed feed have different effects on the weight distribution of chickens.
+```{r}
+data(chickwts)
+x <- chickwts$weight[chickwts$feed == "soybean"]
+y <- chickwts$weight[chickwts$feed == "linseed"]
+W2_obs <- cramer_von_mises_stat(x, y)
+
+# Permutation test
+R <- 999
+z <- c(x, y); n <- length(x)
+W2_perm <- numeric(R)
+set.seed(123)
+for(i in 1:R) {
+  k <- sample(z)
+  W2_perm[i] <- cramer_von_mises_stat(k[1:n], k[(n+1):length(z)])
+}
+p_val <- mean(c(W2_obs, W2_perm) >= W2_obs)
+cat("W2:", W2_obs, "p-value:", p_val, "\n")
+```
+
+## Question-10.7
+The Count 5 test for equal variances in Section 7.4 is based on the maximum number of extreme points. Example 7.15 shows that the Count 5
+criterion is not applicable for unequal sample sizes. Implement a permutation test for equal variance based on the maximum number of extreme
+points that applies when sample sizes are not necessarily equal. Repeat
+Example 7.15 using the permutation test.
+
+## Answer-10.7
+Using count5_perm_test from the package.
+```{r}
+set.seed(123)
+x <- rnorm(20, 0, 1)
+y <- rnorm(30, 0, 1) # Equal variance
+res <- count5_perm_test(x, y, R=500)
+print(res)
+```
+
+## Question
+Prove that the stationary distribution of the M-H sampler with
+proposal distribution g(r|s) is the target distribution f (x) in
+the CONTINUOUS case.
+
+## Answer
+To prove that the stationary distribution of the Metropolis-Hastings (M-H) sampler in the continuous case is the target distribution $f(x)$, it is sufficient to show that the Markov chain satisfies, for all states $s$ and $r$:
+$$
+f(s)  K(s, r) = f(r)  K(r, s)
+$$
+Here, $K(s, r)$ is the transition density from state $s$ to state $r$.
+
+### Step 1
+The M-H algorithm generates a Markov chain through the following steps:
+- From the current state $s$ to a new state $r$, the proposal distribution is $g(r \mid s)$.
+- The probability of accepting $r$ is:
+$$
+\alpha(s, r) = \min\left\{1, \frac{f(r)  g(s \mid r)}{f(s)  g(r \mid s)} \right\}
+$$
+If accepted, the chain moves to $r$; otherwise, it remains at $s$.
+
+The transition density $K(s,r)$ is defined as:
+$$
+K(s, r) =  I(s \neq r)g(r \mid s)  \alpha(s, r)  + I(s=r)(1 - \int g(r \mid s)  \alpha(s, r) )
+$$
+### Step 2
+Define
+$$
+R = \frac{f(r) \, g(s \mid r)}{f(s) \, g(r \mid s)},
+$$
+If $R \geq 1$,  then $\alpha(s, r) = 1$,
+$$
+\alpha(r, s) = \min\left\{1, \frac{1}{R} \right\} = \frac{1}{R} 
+$$
+If $s=r$, the equality obviously holds; therefore, we only consider the case where $s \neq r$.
+Calculate the left side:
+$$
+f(s)  K(s, r) = f(s)  g(r \mid s) \cdot 1 = f(s)  g(r \mid s)
+$$
+Calculate the right side:
+$$
+f(r) K(r, s) = f(r)  g(s \mid r) \cdot \frac{1}{R} = f(r)  g(s \mid r) \cdot \frac{f(s)  g(r \mid s)}{f(r)  g(s \mid r)} = f(s)  g(r \mid s)
+$$
+Therefore, the left side equals the right side.
+
+If $R < 1$, then $\alpha(s, r) = R$ and $\alpha(r, s) = 1$.
+
+Calculate the left side:
+$$
+f(s) K(s, r) = f(s)  g(r \mid s) \cdot R = f(s)  g(r \mid s) \cdot \frac{f(r)  g(s \mid r)}{f(s)  g(r \mid s)} = f(r)  g(s \mid r)
+$$
+
+Calculate the right side:
+$$
+f(r) K(r, s) = f(r)  g(s \mid r) \cdot 1 = f(r)  g(s \mid r)
+$$
+Therefore, the left side equals the right side.Therefore, the condition holds true in both cases.
+
+# Homework 7 (2025-11-10)
+
+## Question 11.6
+Implement a random walk Metropolis sampler for generating the standard Laplace distribution (see Exercise 3.3.2). For the increment, simulate from a normal distribution. Compare the chains generated when
+different variances are used for the proposal distribution. Also, compute
+the acceptance rates of each chain.
+
+## Answer 11.6
+The theoretical mean is 0 and the theoretical standard deviation is (\sqrt{2} = 1.414). From the results:
+
+($\sigma = 0.1$): the acceptance rate exceeds 90%, which is too high; meanwhile, the mean is (-0.2825) and the standard deviation is (2.8841), both of which deviate severely from the theoretical values.
+
+($\sigma = 0.5$): mean (= 0.0033), standard deviation (= 2.1312); the standard deviation is still too large.
+
+($\sigma = 1.0$): mean (= 0.0956), standard deviation (= 1.6484); the standard deviation is slightly larger than the theoretical value, and the acceptance rate is around 70%.
+
+($\sigma = 2.0$): mean (= -0.0845), standard deviation (= 1.4510), which is the closest to the theoretical values.
+
+($\sigma = 5.0$): mean (= 0.0374), standard deviation (= 1.4524), also close to the theoretical values.
+
+Therefore, the optimal choice of ($\sigma$) is around 2.0.
+
+Finally, trace plots corresponding to different proposal variances are drawn (only the first 1000 points are shown). Since it takes about 8000 iterations to converge when ($\sigma = 0.1$), the trace plot shows large bias in the early stage. For the other cases, as ($\sigma$) increases, the chain moves faster and exhibits larger fluctuations.
+```{r}
+sigs <- c(0.5, 2, 5)
+res_table <- matrix(0, 3, 2)
+colnames(res_table) <- c("Sigma", "AccRate")
+for(i in 1:3) {
+  out <- rw_metropolis_laplace(2000, sigs[i])
+  res_table[i,] <- c(sigs[i], out$acc_rate)
+}
+print(res_table)
+```
+
+## Question 11.10
+
+This example appears in [41]. Consider the bivariate density
+$$
+f(x,y) \propto \binom{n}{x}y^{x+a-1}(1-y)^{n-x+b-1},x=0,1,\cdots,n, \quad 0 \leq y \leq 1
+$$
+It can be shown (see, e.g., [26]) that for fixed a, b, n, the conditional
+distributions are Binomial(n, y) and Beta(x + a, n − x + b). Use the
+Gibbs sampler to generate a chain with target joint density f(x, y).
+
+## Answer 11.10
+From the comparison between the plotted theoretical and empirical conditional distributions, as well as the comparison between the empirical and theoretical means of (x) and (y), it can be concluded that the convergence is good and the generated distribution is close to the theoretical distribution.
+```{r}
+# Use package function
+gibbs_res <- gibbs_sampler_bivariate(N=2000, n=20, a=2, b=5)
+# Burn-in
+gibbs_res <- gibbs_res[1001:2000, ]
+colMeans(gibbs_res)
+plot(gibbs_res$x, gibbs_res$y, pch=19, cex=0.5, col=rgb(0,0,1,0.3),
+     main="Gibbs Sample", xlab="x", ylab="y")
+```
+
+## After Class
+Question: Solve AlphaSolve for $\alpha$ such that mean probability is $f_0$.
+
+## Answer
+```{r}
+# Using package function
+f0s <- c(0.1, 0.01, 0.001, 0.0001)
+alphas <- sapply(f0s, function(f) solve_alpha(1e4, 1, 1, -1, f))
+plot(-log(f0s), alphas, pch=19, col="blue", main="-log(f0) vs alpha")
+```
+
+# Homework 8 (2025-11-17)
+# Question 14.1
+Refer to the Bayesian prediction application in Example 11.3, with the
+Geometric(p) survival model. Prove that the derived parameter $\psi(p)=\frac{p}{1-p}$ does not depend on attained age of the individual in this model.
+(This is not true in general for other models.)
+
+## Answer 14.1
+We implemented a simplified Simplex solver logic in solve_simplex.
+For this problem: Minimize $4x + 2y + 9z$ subject to $2x+y+z \le 2$ and $x-y+3z \le 3$.
+```{r}
+c <- c(4, 2, 9)
+A <- matrix(c(2, 1, 1, 1, -1, 3), 2, 3, byrow=TRUE)
+b <- c(2, 3)
+res <- solve_simplex(c, A, b)
+# For full Simplex steps, please refer to the package source code or homework report.
+# The optimal solution for this specific problem is x=0, y=0, z=0 (Min=0) 
+# because all coefficients are positive and constraints allow 0.
+```
+
+## Question: 
+EM Algorithm for Censored DataEstimate $\lambda$ for interval censored exponential data.
+
+## Answer
+```{r}
+U <- c(11, 8, 27, 13, 16, 0, 23, 10, 24, 2)
+V <- c(12, 9, 28, 14, 17, 1, 24, 11, 25, 3)
+lam_em <- em_censored_exp(U, V)
+cat("EM Estimate of lambda:", lam_em, "\n")
+```
+
+# Homework 9 (2025-11-24)
+## Question 1(p214,ex6)
+Implement a combination of Map() and vapply() to create an
+lapply() variant that iterates in parallel over all of its inputs
+and stores its outputs in a vector (or a matrix). What arguments should the function take?
+
+## Answer 1
+The function should have the following arguments:
+
+FUN: the function to be applied to each group of input elements;
+...: multiple input vectors/lists to be traversed in parallel;
+FUN.VALUE: used for `vapply()`, specifying the structure of each output element (its type and length).
+```{r}
+lapply_parallel <- function(FUN, ..., FUN.VALUE) {
+  mapped <- Map(FUN, ...)
+  vapply(mapped, identity, FUN.VALUE)
+}
+# Test
+x <- 1:5; y <- 6:10
+res <- lapply_parallel(function(a,b) a+b, x, y, FUN.VALUE=numeric(1))
+print(res)
+```
+
+## Question 2(p365,ex4)
+Make a faster version of chisq.test() that only computes the
+chi-square test statistic when the input is two numeric vectors
+with no missing values. You can try simplifying chisq.test()
+or by coding from the mathematical definition (http://en.
+wikipedia.org/wiki/Pearson%27s_chi-squared_test).
+
+## Answer 2
+Using fast_chisq_test from package.
+```{r}
+x <- sample(1:5, 1000, replace=TRUE)
+y <- sample(1:5, 1000, replace=TRUE)
+stat_fast <- fast_chisq_test(x, y)
+stat_base <- chisq.test(x, y)$statistic
+cat("Fast:", stat_fast, "Base:", stat_base, "\n")
+```
+
+## Question 3(p365,ex5)
+Can you make a faster version of table() for the case of an input of two integer vectors with no missing values? Can you
+use it to speed up your chi-square test?
+
+## Answer 3
+Faster table for integer vectors. Implemented within fast_chisq_test using tabulate.
+
+# homework 10
+
+## Exercise 11.8
+Rao [232, Sec. 5g] presented an example on genetic linkage of 197 animals in four categories (also discussed in [70, 110, 179, 280]). The group
+sizes are (125, 18, 20, 34). Assume that the probabilities of the corresponding multinomial distribution are
+$$
+(\frac{1}{2}+\frac{\theta}{4}, \frac{1-\theta}{4},\frac{1-\theta}{4},\frac{\theta}{4})
+$$
+Estimate the posterior distribution of θ given the observed sample, using
+one of the methods in this chapter.
+
+## Question 1
+Write an Rcpp function for Exercise 11.8 (page 334, Statistical
+Computing with R, 2nd edition)
+
+## Answer 1
+Assuming a Uniform(0,1) prior, the posterior is proportional to the likelihood. We implemented a Metropolis-Hastings sampler using Rcpp. The function mh_sampler_cpp is included in the package.
+
+The algorithm uses a random walk proposal with reflective boundaries to keep $ \theta \in[0,1]$.
+```{r}
+# 测试 Rcpp 函数 (函数已在包中定义，直接调用)
+cat("Testing Rcpp function...\n")
+test_samples <- mh_sampler_cpp(n_samples = 100, seed = 123)
+cat("Sample mean:", mean(test_samples), "\n")
+cat("Acceptance rate:", attr(test_samples, "acceptance_rate"), "\n")
+```
+
+## Question 2
+Compare the corresponding generated random numbers with
+those by the R function you wrote before using the function
+“qqplot”.
+
+Compare the computation time of the two functions with the
+function “microbenchmark”.
+
+Comments your results.
+
+## Answer 
+We also implemented the sampler in pure R (mh_sampler_r).
+```{r}
+# 测试 R 函数 (函数已在包中定义，直接调用)
+cat("Testing R function...\n")
+test_samples_r <- mh_sampler_r(n_samples = 100, seed = 123)
+cat("Sample mean:", mean(test_samples_r), "\n")
+cat("Acceptance rate:", attr(test_samples_r, "acceptance_rate"), "\n")
+```
+
+## Large Sample Comparison
+Comparing the results with a larger sample size (n=10000).
+```{r}
+# 设置参数
+n_samples <- 10000
+burnin <- 2000
+
+# 使用 Rcpp 生成样本
+cat("Generating samples with Rcpp...\n")
+# system.time 也是很好的展示
+system.time({
+  samples_cpp <- mh_sampler_cpp(n_samples, burnin = burnin, seed = 456)
+})
+
+# 使用 R 生成样本
+cat("\nGenerating samples with R...\n")
+system.time({
+  samples_r <- mh_sampler_r(n_samples, burnin = burnin, seed = 456)
+})
+
+# 后验汇总统计
+summary_stats <- function(samples, label) {
+  cat("\n", label, ":\n", sep = "")
+  cat("  Mean:", mean(samples), "\n")
+  cat("  SD:", sd(samples), "\n")
+  cat("  95% Credible Interval:", 
+      quantile(samples, 0.025), "-", 
+      quantile(samples, 0.975), "\n")
+}
+
+summary_stats(samples_cpp, "Rcpp Samples")
+summary_stats(samples_r, "R Samples")
+```
+
+## Q-Q Plot
+The Q-Q plot shows that both implementations generate samples from the same distribution.
+```{r}
+# 创建 Q-Q 图
+create_qqplot <- function(samples1, samples2, label1 = "Rcpp", label2 = "R") {
+  probs <- seq(0.01, 0.99, by = 0.01)
+  q1 <- quantile(samples1, probs)
+  q2 <- quantile(samples2, probs)
+  
+  qq_data <- data.frame(Theoretical = q1, Sample = q2)
+  
+  ggplot(qq_data, aes(x = Theoretical, y = Sample)) +
+    geom_point(alpha = 0.6, color = "blue") +
+    geom_abline(intercept = 0, slope = 1, color = "red", linetype = "dashed", linewidth = 1) +
+    labs(title = paste("Q-Q Plot:", label1, "vs", label2),
+         x = paste(label1, "Samples"), y = paste(label2, "Samples")) +
+    theme_minimal()
+}
+
+print(create_qqplot(samples_cpp, samples_r))
+```
